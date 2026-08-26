@@ -1,0 +1,26 @@
+#lang rhombus
+
+import:
+  lib("racket/base.rkt").printf
+
+fun
+| recaman(ls): recaman(ls, Array.make(1024, #true), 0)
+| recaman([], _, pos): pos
+| recaman([l, &ls], points, pos): 
+    let posback = pos - l
+    let mutable posfor  = pos + l
+    if ((posback > 0 ) && (Array.get(points, posback)))
+    | Array.set(points, posback, #false)
+      recaman(ls, points, posback)
+    | while (!Array.get(points, posfor)): posfor := posfor + 1
+      Array.set(points, posfor, #false)
+      recaman(ls, points, posfor)
+
+fun solve(port):
+    let line = port.read_line()
+    if (line == Port.eof)
+    | 0
+    | recaman(line.split(",").map(String.to_int)) + solve(port)
+
+solve(Port.Input.open_file("inputs/everybody_codes_e4_q01_p2.txt"))
+
