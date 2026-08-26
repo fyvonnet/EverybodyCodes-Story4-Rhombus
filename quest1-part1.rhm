@@ -1,0 +1,21 @@
+#lang rhombus
+
+fun
+| recaman(ls): recaman(ls, Array.make(128, #true), 0)
+| recaman([], _, pos): pos
+| recaman([l, &ls], points, pos): 
+    Array.set(points, pos, #false)
+    let posback = pos - l
+    let posfor  = pos + l
+    if ((posback >= 0 ) && (Array.get(points, posback)))
+    | recaman(ls, points, posback)
+    | recaman(ls, points, posfor)
+
+fun solve(port):
+    let line = port.read_line()
+    if (line == Port.eof)
+    | 0
+    | recaman(line.split(",").map(String.to_int)) + solve(port)
+
+solve(Port.Input.open_file("inputs/everybody_codes_e4_q01_p1.txt"))
+
