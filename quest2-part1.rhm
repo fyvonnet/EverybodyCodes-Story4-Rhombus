@@ -1,0 +1,31 @@
+#lang rhombus
+
+import:
+  rhombus/rx open
+  lib("racket/base.rkt").printf
+
+def beacons = MutableMap()
+def sky = MutableSet()
+sky.add([0, 0])
+
+fun read_input(port):
+    let str = port.read_line()
+    match rx_in'($_: upper+)"=["($_: digit+)","($_: digit+)'.match(str)
+    | #false: [str.split("=")[1].to_list()]
+    | m: List.cons([m[1].to_list()[0], [m[2].to_int(), m[3].to_int()]], read_input(port))
+
+fun
+| solve(_, []): sky.length()
+| solve(coord, [m, &ms]):
+    let new_coord = add_coords(coord, beacons[m])
+    sky.add(new_coord)
+    solve(new_coord, ms)
+
+fun add_coords([a, b], [c, d]):
+  [(a + c) / 2, (b + d) / 2].map(math.floor)
+
+match read_input(Port.Input.open_file("inputs/everybody_codes_e4_q02_p1.txt"))
+| [[_, origin], &beacons_lst, moves]:
+    for (b in beacons_lst): beacons[b[0]] := b[1]
+    solve(origin, moves)
+
