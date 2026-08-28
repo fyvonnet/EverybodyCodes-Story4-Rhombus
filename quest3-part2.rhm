@@ -1,0 +1,118 @@
+#lang rhombus
+
+import:
+  rhombus/rx open
+  lib("racket/base.rkt").printf
+
+fun parse_line(line):
+  match rx_in'any+"="($_: digit+)'.match(line)
+  | RXMatch(_, [x], _): x
+
+fun read_input(port):
+  match port.read_line()
+  | Port.eof: []
+  | l: List.cons(parse_line(l), read_input(port))
+
+fun parse_off(offset :: String):
+  for:
+    each c in offset
+    c == Char"1"
+    ~into Array
+
+match read_input(Port.Input.open_file("inputs/everybody_codes_e4_q03_p2.txt"))
+| [w, h, ho, vo]: 
+    let width   = w.to_int()
+    let height  = h.to_int()
+    let h_off   = parse_off(ho)
+    let v_off   = parse_off(vo)
+    let h_off_len = h_off.length()
+    let v_off_len = v_off.length()
+    let h_st_arr = Array.make(width + 1)
+    let v_st_arr = Array.make(width + 1)
+    let mutable b = #true
+
+    // repeated horizontal offsets
+    let h_off_arr = for:
+      each i in 0..(height + 1)
+      h_off[i mod h_off_len]
+      ~into Array
+
+    // repeated vertical offsets
+    let v_off_arr = for:
+      each i in 0..(width + 1)
+      v_off[i mod v_off_len]
+      ~into Array
+
+    for:
+      each i in 0..(width + 1)
+      h_st_arr[i] := Array.make(height + 1)
+      v_st_arr[i] := Array.make(height + 1)
+
+    // horizontal stitches
+    for:
+      each r in 0..(height + 1)
+      block:
+        b := !h_off_arr[r]
+        for: 
+          each c in 0..width
+          h_st_arr[c][r] := b
+          b := !b
+
+    // vertical stitches
+    for:
+      each c in 0..(width + 1)
+      block:
+        b := !v_off_arr[c]
+        for: 
+          each r in 0..height
+          v_st_arr[c][r] := b
+          b := !b
+
+    let isolated_tiles = for:
+      each c in 0..width
+      each r in 0..height
+      keep_when (h_st_arr[c][r] && h_st_arr[c][r + 1] && v_st_arr[c][r] && v_st_arr[c + 1][r])
+      block: [c, r]
+      ~into List
+
+    let colors_arr = Array.make(width)
+
+    for:
+      each c in 0..width
+      colors_arr[c] := Array.make(height)
+
+    colors_arr[0][0] := #true
+
+    for:
+      each c in 1..width
+      block:
+        let cl = colors_arr[c - 1][0]
+        if (v_st_arr[c][0])
+        | colors_arr[c][0] := !cl
+        | colors_arr[c][0] := cl
+
+    for:
+      each c in 0..width
+      block:
+        for:
+          each r in 1..height
+          block:
+            let cu = colors_arr[c][r - 1]
+            if (h_st_arr[c][r])
+            | colors_arr[c][r] := !cu
+            | colors_arr[c][r] := cu
+
+    let mutable a = 0
+    let mutable b = 0
+
+    for: 
+      each [c, r] in isolated_tiles
+      block:
+        if colors_arr[c][r]
+        | a := a + 1
+        | b := b + 1
+
+    if (a > b)
+    | println(a)
+    | println(b)
+

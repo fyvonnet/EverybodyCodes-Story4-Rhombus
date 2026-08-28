@@ -1,0 +1,79 @@
+#lang rhombus
+
+import:
+  rhombus/rx open
+  lib("racket/base.rkt").printf
+
+fun parse_line(line):
+  match rx_in'any+"="($_: digit+)'.match(line)
+  | RXMatch(_, [x], _): x
+
+fun read_input(port):
+  match port.read_line()
+  | Port.eof: []
+  | l: List.cons(parse_line(l), read_input(port))
+
+fun parse_off(offset :: String):
+  for:
+    each c in offset
+    c == Char"1"
+    ~into Array
+
+match read_input(Port.Input.open_file("inputs/everybody_codes_e4_q03_p1.txt"))
+| [w, h, ho, vo]: 
+    let width   = w.to_int()
+    let height  = h.to_int()
+    let h_off   = parse_off(ho)
+    let v_off   = parse_off(vo)
+    let off_len = h_off.length()
+    let h_st_arr = Array.make(width + 1)
+    let v_st_arr = Array.make(width + 1)
+    let mutable b = #true
+
+    // repeated horizontal offsets
+    let h_off_arr = for:
+      each i in 0..(height + 1)
+      h_off[i mod off_len]
+      ~into Array
+
+    // repeated vertical offsets
+    let v_off_arr = for:
+      each i in 0..(width + 1)
+      v_off[i mod off_len]
+      ~into Array
+
+    for:
+      each i in 0..(width + 1)
+      h_st_arr[i] := Array.make(height + 1)
+      v_st_arr[i] := Array.make(height + 1)
+
+    // horizontal stitches
+    for:
+      each r in 0..(height + 1)
+      block:
+        b := !h_off_arr[r]
+        for: 
+          each c in 0..width
+          h_st_arr[c][r] := b
+          b := !b
+
+    // vertical stitches
+    for:
+      each c in 0..(width + 1)
+      block:
+        b := !v_off_arr[c]
+        for: 
+          each r in 0..height
+          v_st_arr[c][r] := b
+          b := !b
+
+    let mutable count = 0
+    for:
+      each c in 0..width
+      each r in 0..height
+      block:
+        when (h_st_arr[c][r] && h_st_arr[c][r + 1] && v_st_arr[c][r] && v_st_arr[c + 1][r])
+        | count := count + 1
+
+    println(count)
+
