@@ -1,0 +1,134 @@
+#lang rhombus
+
+
+import:
+  rhombus/rx open
+  lib("racket/base.rkt").printf
+
+fun read_input(port):
+  match port.read_line()
+  | Port.eof: []
+  | line:
+      let parsed_line = match rx_in'any+"="($_: digit+)'.match(line):
+      | RXMatch(_, [x], _): x
+      List.cons(parsed_line, read_input(port))
+
+fun parse_off(offset :: String):
+  for:
+    each c in offset
+    c == Char"1"
+    ~into Array
+
+fun count_tiles(ts, w, h, colors_arr):
+  let tiles = for:
+    each [c, r] in ts
+    keep_when: ((c < w) && (r < h))
+    block: [c, r]
+    ~into List
+  for fold (a = 0, b = 0) ([c, r] in tiles):
+    if (colors_arr[c][r])
+    | values(a + 1, b)
+    | values(a, b + 1)
+
+
+match read_input(Port.Input.open_file("inputs/everybody_codes_e4_q03_p3.txt"))
+| [w, h, ho, vo]: 
+    let tapestry_width   = w.to_int()
+    let tapestry_height  = h.to_int()
+    let h_off   = parse_off(ho)
+    let v_off   = parse_off(vo)
+    let h_off_len = h_off.length()
+    let v_off_len = v_off.length()
+    let pattern_width  = v_off_len * 2
+    let pattern_height = h_off_len * 2
+    let fullpats_width = tapestry_width div pattern_width
+    let fullpats_height = tapestry_height div pattern_height
+    let rem_width  = tapestry_width mod pattern_width
+    let rem_height = tapestry_height mod pattern_height
+    let tapestry_npat = fullpats_width * fullpats_height
+    let mutable b = #true
+
+    // create 2D array of horizontal stitches
+    let h_st_arr = for:
+      each _ in 0..(pattern_width + 1)
+      block: Array.make(pattern_height + 1)
+      ~into Array
+
+    // create 2D array of vertical stitches
+    let v_st_arr = for:
+      each _ in 0..(pattern_width + 1)
+      block: Array.make(pattern_height + 1)
+      ~into Array
+
+    // horizontal stitches
+    for:
+      each r in 0..(pattern_height + 1)
+      block:
+        b := !h_off[r mod h_off_len]
+        for: 
+          each c in 0..pattern_width
+          h_st_arr[c][r] := b
+          b := !b
+
+    // vertical stitches
+    for:
+      each c in 0..(pattern_width + 1)
+      block:
+        b := !v_off[c mod v_off_len]
+        for: 
+          each r in 0..pattern_height
+          v_st_arr[c][r] := b
+          b := !b
+
+    let isolated_tiles = for:
+      each c in 0..pattern_width
+      each r in 0..pattern_height
+      keep_when (h_st_arr[c][r] && h_st_arr[c][r + 1] && v_st_arr[c][r] && v_st_arr[c + 1][r])
+      block: [c, r]
+      ~into List
+
+    let colors_arr = for:
+      each c in 0..pattern_width
+      block: Array.make(pattern_height)
+      ~into Array
+
+    // colorize first square
+    colors_arr[0][0] := #true
+
+    // colorize first row
+    for:
+      each c in 1..pattern_width
+      block:
+        let cl = colors_arr[c - 1][0]
+        if (v_st_arr[c][0])
+        | colors_arr[c][0] := !cl
+        | colors_arr[c][0] := cl
+
+    // colorize columns
+    for:
+      each c in 0..pattern_width
+      block:
+        for:
+          each r in 1..pattern_height
+          block:
+            let cu = colors_arr[c][r - 1]
+            if (h_st_arr[c][r])
+            | colors_arr[c][r] := !cu
+            | colors_arr[c][r] := cu
+
+    let (a, b) = count_tiles(isolated_tiles, pattern_width, pattern_height, colors_arr)
+    let (c, d) = count_tiles(isolated_tiles, rem_width, pattern_height, colors_arr)
+    let (e, f) = count_tiles(isolated_tiles, pattern_width, rem_height, colors_arr)
+    let (g, h) = count_tiles(isolated_tiles, rem_width, rem_height, colors_arr)
+    let aa = a * tapestry_npat
+    let bb = b * tapestry_npat
+    let cc = c * fullpats_height
+    let dd = d * fullpats_height
+    let ee = e * fullpats_width
+    let ff = f * fullpats_width
+    let x = aa + cc + ee + g
+    let y = bb + dd + ff + h
+
+    if (x > y)
+    | println(x)
+    | println(y)
